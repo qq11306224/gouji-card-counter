@@ -968,6 +968,7 @@ function processAiResult(res) {
   if (Array.isArray(res.myHand) && res.myHand.length >= 3) {
     var tokens = res.myHand.filter(function (r) { return RANKS.indexOf(r) >= 0; })
       .map(function (r) { return { rank: r, conf: 90, zone: "myhand" }; });
+    monitor.candidates.hand = { sig: sigOf(tokens.map(function (t) { return t.rank; })), count: 2 };
     if (processHand(tokens, notes)) changed = true;
   }
   if (res.phase !== "buy" && res.plays) OTHERS.forEach(function (p) {
@@ -975,7 +976,6 @@ function processAiResult(res) {
     if (!cards.length) { monitor.lastSeen[p] = ""; monitor.candidates[p] = null; return; }
     var sig = sigOf(cards);
     if (sig === monitor.lastSeen[p]) { monitor.candidates[p] = null; return; }
-    if (!confirmStable(p, sig)) return;
     monitor.lastSeen[p] = sig;
     var err = applyPlay(p, cards);
     if (err) { notes.push(PNAME[p] + "出的牌没记上（" + err + "）"); return; }
