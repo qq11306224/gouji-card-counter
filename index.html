@@ -959,7 +959,10 @@ var AI_PROMPT = "这是多乐够级打鹰牌局画面，6人：我(底部)、上
   "底部提示/出牌按钮旁选中的牌是我正在买/贡的牌，记入info.me。";
 function aiRecognize(canvas) {
   var url = canvas.toDataURL("image/jpeg", 0.85);
+  var ctrl = ("AbortController" in window) ? new AbortController() : null;
+  if (ctrl) setTimeout(function () { ctrl.abort(); }, 20000);
   return fetch(ai.base.replace(/\/+$/, "") + "/chat/completions", {
+    signal: ctrl ? ctrl.signal : undefined,
     method: "POST",
     headers: { "Content-Type": "application/json",
       "Authorization": "Bearer " + ai.key },
@@ -1053,7 +1056,7 @@ function monitorTick() {
   if (aiEnabled()) {
     if (ai.busy || Date.now() - ai.lastAt < 1200) return;
     if (ai.lastHash && hashDiff(ai.lastHash, hash) < 0.08) return;
-    ai.busy = true; ai.lastAt = Date.now(); ai.lastHash = hash;
+    ai.busy = true; ai.lastAt = Date.now(); ai.lastHash = hash; setStatus("AI识别中…");
     var aiCopy = document.createElement("canvas");
     aiCopy.width = W; aiCopy.height = H;
     aiCopy.getContext("2d").drawImage(monitorCanvas, 0, 0);
