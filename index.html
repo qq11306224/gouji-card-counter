@@ -334,7 +334,7 @@ function render() {
         r === "小王" ? " small-joker" : "") + (n === 0 ? " zero" : "") +
         '" title="' + PNAME[p] + "已出 " + r + " " + n + ' 张">' +
         '<div class="pf' + (r === "10" ? " ten" : "") + '">' +
-        (r === "大王" || r === "小王" ? "王" : r) + "</div>" +
+        (r === "大王" ? "大" : r === "小王" ? "小" : r) + "</div>" +
         '<div class="pn">' + n + "</div></div>";
     }).join("") + "</div>";
     var rec = "<b>已出</b>" + strip + (hands.length
