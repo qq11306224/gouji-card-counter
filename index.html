@@ -1072,7 +1072,7 @@ function monitorTick() {
     aiRecognize(aiCopy2).then(function (res) {
       monitor.lastRes = res; processAiResult(res);
     }).catch(function (e) {
-      setStatus("AI识别失败：" + e.message + "（检查Key/余额/网络）");
+      stopMonitor("AI识别失败，已停下：" + e.message);
     }).then(function () { ai.busy = false; });
     return;
   }
@@ -1096,7 +1096,7 @@ function monitorTick() {
     aiRecognize(aiCopy).then(function (res) {
       monitor.lastRes = res; processAiResult(res);
     }).catch(function (e) {
-      setStatus("AI识别失败：" + e.message + "（检查Key/余额/网络）");
+      stopMonitor("AI识别失败，已停下：" + e.message);
     }).then(function () { ai.busy = false; });
     return;
   }
