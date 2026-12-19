@@ -1002,8 +1002,12 @@ function processAiResult(res) {
     notes.push("AI已记：" + PNAME[p] + "出 " + handText(cards));
   });
   if (changed) render();
-  setStatus(notes.length ? notes[notes.length - 1] :
-    (res.phase === "buy" ? "AI识别中 · 开局买牌/进贡阶段" : "AI识别中，正常打牌即可"));
+  var seen = OTHERS.map(function (p) {
+    var c = (res.plays && res.plays[p]) || [];
+    return c.length ? PNAME[p] + handText(c) : "";
+  }).filter(Boolean).join(" ");
+  setStatus((notes.length ? notes[notes.length - 1] + " · " : "") +
+    "AI看到: " + (seen || "桌面无牌") + " · 阶段" + (res.phase || "?"));
 }
 
 /* ---------- live monitor ---------- */
@@ -1047,8 +1051,8 @@ function monitorTick() {
   } else monitor.prevHash = hash;
   monitor.forceScan = false;
   if (aiEnabled()) {
-    if (ai.busy || Date.now() - ai.lastAt < 2000) return;
-    if (ai.lastHash && hashDiff(ai.lastHash, hash) < 0.35 && !hasCandidate()) return;
+    if (ai.busy || Date.now() - ai.lastAt < 1200) return;
+    if (ai.lastHash && hashDiff(ai.lastHash, hash) < 0.08) return;
     ai.busy = true; ai.lastAt = Date.now(); ai.lastHash = hash;
     var aiCopy = document.createElement("canvas");
     aiCopy.width = W; aiCopy.height = H;
