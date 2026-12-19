@@ -320,7 +320,26 @@ function resetGame() {
 }
 
 /* ---------- render ---------- */
+function sanityFix() {
+  if (state.myHand && state.info.me) {
+    var hasJoker = state.myHand.indexOf("大王") >= 0 || state.myHand.indexOf("小王") >= 0;
+    if (hasJoker) state.info.me = state.info.me.filter(function (t) { return t !== "无王"; });
+    if (state.myHand.indexOf("2") >= 0)
+      state.info.me = state.info.me.filter(function (t) { return t !== "无二"; });
+    if (state.myHand.indexOf("鹰") >= 0)
+      state.info.me = state.info.me.filter(function (t) { return t !== "无鹰"; });
+  }
+  OTHERS.concat(["me"]).forEach(function (p) {
+    var played = playedCards(p), tags = state.info[p];
+    if (!tags) return;
+    if (played.indexOf("大王") >= 0 || played.indexOf("小王") >= 0)
+      state.info[p] = tags = tags.filter(function (t) { return t !== "无王"; });
+    if (played.indexOf("2") >= 0)
+      state.info[p] = tags.filter(function (t) { return t !== "无二"; });
+  });
+}
 function render() {
+  sanityFix();
   saveState();
   if ($("targetSeg")) $("targetSeg").innerHTML = SEATS.slice().sort(function (a, b) {
     var order = ["me","shangjia","shanglian","duijia","xialian","xiajia"];
