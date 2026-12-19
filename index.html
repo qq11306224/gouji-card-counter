@@ -61,6 +61,21 @@ button { font: inherit; cursor: pointer; }
   box-shadow: inset 0 1px 0 rgba(255,255,255,.1); }
 .warn.hot { background: var(--red-bg); border-color: var(--red); color: #ffe1dc; }
 
+
+.played-strip { display: grid; grid-template-columns: repeat(16, 1fr); gap: 2px;
+  background: rgba(2,6,16,.85); border-radius: 8px; padding: 4px 3px 2px; margin-top: 2px; }
+.played-strip .pt { text-align: center; min-width: 0; }
+.played-strip .pf { background: var(--cream); color: var(--brown); border-radius: 3px;
+  font-family: Georgia, "Times New Roman", serif; font-weight: 800;
+  font-size: clamp(7px, 1.15vw, 12px); line-height: 1.5; overflow: hidden; white-space: nowrap; }
+.played-strip .pf.ten { letter-spacing: -.08em; }
+.played-strip .pn { color: #fff; font-weight: 800; font-size: clamp(8px, 1.2vw, 13px);
+  font-variant-numeric: tabular-nums; line-height: 1.35; }
+.played-strip .pt.zero .pf { background: linear-gradient(180deg,#454e63,#2c3345); color:#78839c; }
+.played-strip .pt.zero .pn { color: #5f6b84; }
+.played-strip .pt.eagle .pf, .played-strip .pt.big-joker .pf { color: #c0392b; }
+.played-strip .pt.small-joker .pf { color: #33415c; }
+.player .rec .hands { display:block; margin-top:3px; }
 .ranks-head { display: flex; align-items: baseline; justify-content: space-between; margin: 0 4px 7px; }
 .ranks-head .t { font-size: 15px; font-weight: 900; color: var(--gold-hi); letter-spacing: .14em; }
 .ranks-head .h { font-size: 12.5px; font-weight: 600; color: var(--muted); }
@@ -296,9 +311,19 @@ function render() {
     var alert = p !== "me" && started && remain <= 5;
     var hands = state.events.filter(function (e) { return e.player === p; })
       .map(function (e) { return handText(e.cards); });
-    var rec = hands.length
-      ? "<b>已出</b> " + hands.join(" · ")
-      : '<span class="none">还没出牌</span>';
+    var played = playedCards(p);
+    var strip = '<div class="played-strip">' + DISPLAY_RANKS.map(function (r) {
+      var n = countIn(played, r);
+      return '<div class="pt' + (r === "鹰" ? " eagle" : r === "大王" ? " big-joker" :
+        r === "小王" ? " small-joker" : "") + (n === 0 ? " zero" : "") +
+        '" title="' + PNAME[p] + "已出 " + r + " " + n + ' 张">' +
+        '<div class="pf' + (r === "10" ? " ten" : "") + '">' +
+        (r === "大王" || r === "小王" ? "王" : r) + "</div>" +
+        '<div class="pn">' + n + "</div></div>";
+    }).join("") + "</div>";
+    var rec = "<b>已出</b>" + strip + (hands.length
+      ? '<span class="hands">' + hands.join(" · ") + "</span>"
+      : '<span class="hands none">还没出牌</span>');
     return '<div class="player' + (p === "me" ? " me" : "") + (alert ? " alert" : "") + '">' +
       '<div class="name">' + PNAME[p] + "</div>" +
       '<div class="num">' + remain + '</div>' +
