@@ -640,7 +640,7 @@ function classifyGlyphs(seg, board) {
       ((g.wRel >= 0.013 && g.hRel >= 0.035 && g.hRel <= 0.062) ||
        (g.wRel >= 0.008 && g.wRel <= 0.016 && g.hRel >= 0.024 && g.hRel <= 0.038));
     var zone = zoneOf(g);
-    var inPlay = zone !== "ignore" && zone !== "myhand" &&
+    var inPlay = zone !== "ignore" && zone !== "myhand" && g.white >= 0.55 &&
       g.wRel >= 0.009 && g.wRel <= 0.02 && g.hRel >= 0.033 && g.hRel <= 0.05;
     if (inHand) eagleCands.push({ i: i, zone: "myhand", cx: g.cx, cy: g.cy });
     else if (inPlay) eagleCands.push({ i: i, zone: zone, cx: g.cx, cy: g.cy });
