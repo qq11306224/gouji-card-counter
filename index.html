@@ -365,11 +365,11 @@ function render() {
         (r === "大王" ? "大" : r === "小王" ? "小" : r) + "</div>" +
         '<div class="pn">' + n + "</div></div>";
     }).join("") + "</div>";
-    var tags = state.info[p] || [];
-    var chips = tags.length ? '<div class="info-chips">' + tags.map(function (t) {
-      return '<span class="info-chip">' + t + "</span>"; }).join("") + "</div>" : "";
-    var rec = "<b>已出</b>" + strip + chips + (hands.length
-      ? '<span class="hands">' + hands.join(" · ") + "</span>" : "");
+    var known = (state.info[p] || []).filter(function (t) { return RANKS.indexOf(t) >= 0; });
+    var knownHtml = known.length
+      ? '<span class="hands"><b>已知</b> ' + handText(known) + "</span>" : "";
+    var rec = "<b>已出</b>" + strip + (hands.length
+      ? '<span class="hands">' + hands.join(" · ") + "</span>" : "") + knownHtml;
     return '<div class="player' + (p === "me" ? " me" : "") + (alert ? " alert" : "") + '">' +
       '<div class="name">' + PNAME[p] + "</div>" +
       '<div class="num">' + remain + '</div>' +
@@ -954,10 +954,9 @@ var AI_PROMPT = "这是多乐够级打鹰牌局画面，6人：我(底部)、上
   "\"myHand\":[],\"info\":{\"shangjia\":[],\"shanglian\":[],\"duijia\":[],\"xialian\":[],\"xiajia\":[],\"me\":[]}}" +
   "plays是各家当前桌面上亮着的出牌(没有就空数组)，牌面用 鹰/大王/小王/2/A/K/Q/J/10/9/8/7/6/5/4/3，每张牌一个元素。" +
   "myHand是底部我手牌从左到右全部牌面。phase:画面有等待买3买4/进贡等开局提示为buy，否则play。" +
-  "info记录已知信息标签如 买3/买4/进贡/无王/无二/亮2/亮3，没有就空数组。看不清的牌不要猜，宁可少报。" +
-  "开局买3买4阶段：各家头像旁会亮一张牌(如对家旁的3、下联旁的3、下家旁的2)，把亮牌记入info如亮3/亮2，plays保持空数组，不要记成出牌；" +
-  "底部提示/出牌按钮旁选中的牌是我正在买/贡的牌，记入info.me。" +
-  "无王/无二/无鹰这类标签只有画面文字明确写了才记，禁止根据手牌推测；我手牌里有joker就绝不能记无王。";
+  "info是各家已知牌列表，只填明确看到的牌面(开局亮牌/进贡/买牌亮出的牌)，每张牌一个元素，没有就空数组。禁止填无王/无二等文字标签。看不清不要猜。" +
+  "开局买3买4阶段：各家头像旁会亮一张牌(如对家旁的3、下联旁的3、下家旁的2)，把亮的牌面记入该家info，plays保持空数组，不要记成出牌；" +
+  "底部提示/出牌按钮旁选中的牌是我正在买/贡的牌，记入info.me。";
 function aiRecognize(canvas) {
   var url = canvas.toDataURL("image/jpeg", 0.85);
   return fetch(ai.base.replace(/\/+$/, "") + "/chat/completions", {
@@ -981,9 +980,8 @@ function processAiResult(res) {
   if (res.info) Object.keys(res.info).forEach(function (p) {
     if (!PNAME[p] || !Array.isArray(res.info[p])) return;
     var cur = state.info[p] || (state.info[p] = []);
-    res.info[p].forEach(function (t) {
-      if (t && cur.indexOf(t) < 0) { cur.push(String(t)); changed = true; }
-    });
+    var knownCards = res.info[p].filter(function (t) { return RANKS.indexOf(t) >= 0; });
+    if (knownCards.length > cur.length) { state.info[p] = knownCards; changed = true; }
   });
   if (Array.isArray(res.myHand) && res.myHand.length >= 3) {
     var tokens = res.myHand.filter(function (r) { return RANKS.indexOf(r) >= 0; })
