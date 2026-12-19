@@ -434,7 +434,7 @@ if ($("pad")) $("pad").addEventListener("click", function (e) {
   if (err) { setStatus(err + "，没记上"); return; }
   render();
 });
-$("undoBtn").addEventListener("click", function () {
+if ($("undoBtn")) $("undoBtn").addEventListener("click", function () {
   var ev = state.events.pop(); if (!ev) return;
   if (ev.handTaken && state.myHand) state.myHand = state.myHand.concat(ev.handTaken);
   render();
