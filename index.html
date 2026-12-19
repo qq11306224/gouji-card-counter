@@ -990,7 +990,7 @@ function processAiResult(res) {
     monitor.candidates.hand = { sig: sigOf(tokens.map(function (t) { return t.rank; })), count: 2 };
     if (processHand(tokens, notes)) changed = true;
   }
-  if (res.phase !== "buy" && res.plays) OTHERS.forEach(function (p) {
+  if (res.plays) OTHERS.forEach(function (p) {
     var cards = (res.plays[p] || []).filter(function (r) { return RANKS.indexOf(r) >= 0; });
     if (!cards.length) { monitor.lastSeen[p] = ""; monitor.candidates[p] = null; return; }
     var sig = sigOf(cards);
