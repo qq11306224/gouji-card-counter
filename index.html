@@ -1044,6 +1044,20 @@ function monitorTick() {
   monitorCanvas.width = W; monitorCanvas.height = H;
   monitorCanvas.getContext("2d").drawImage(video, 0, 0, W, H);
   var hash = frameHash(monitorCanvas);
+  if (aiEnabled()) {
+    if (ai.busy || Date.now() - ai.lastAt < 2000) return;
+    ai.busy = true; ai.lastAt = Date.now(); setStatus("AI识别中…");
+    var aiCopy2 = document.createElement("canvas");
+    aiCopy2.width = W; aiCopy2.height = H;
+    aiCopy2.getContext("2d").drawImage(monitorCanvas, 0, 0);
+    monitor.lastFrame = aiCopy2;
+    aiRecognize(aiCopy2).then(function (res) {
+      monitor.lastRes = res; processAiResult(res);
+    }).catch(function (e) {
+      setStatus("AI识别失败：" + e.message + "（检查Key/余额/网络）");
+    }).then(function () { ai.busy = false; });
+    return;
+  }
   var periodic = monitor.tickCount % 4 === 0;
   if (!monitor.forceScan && !periodic) {
     if (monitor.prevHash && hashDiff(monitor.prevHash, hash) > 2.5) {
