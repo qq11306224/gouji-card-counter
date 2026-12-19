@@ -959,7 +959,12 @@ var AI_PROMPT = "这是多乐够级打鹰牌局画面，6人：我(底部)、上
   "开局买3买4阶段：各家头像旁会亮一张牌(如对家旁的3、下联旁的3、下家旁的2)，把亮的牌面记入该家info，plays保持空数组，不要记成出牌；" +
   "底部提示/出牌按钮旁选中的牌是我正在买/贡的牌，记入info.me。";
 function aiRecognize(canvas) {
-  var url = canvas.toDataURL("image/jpeg", 0.85);
+  var small = document.createElement("canvas");
+  var sc = Math.min(1, 1280 / canvas.width);
+  small.width = Math.round(canvas.width * sc);
+  small.height = Math.round(canvas.height * sc);
+  small.getContext("2d").drawImage(canvas, 0, 0, small.width, small.height);
+  var url = small.toDataURL("image/jpeg", 0.72);
   var ctrl = ("AbortController" in window) ? new AbortController() : null;
   if (ctrl) setTimeout(function () { ctrl.abort(); }, 20000);
   return fetch(ai.base.replace(/\/+$/, "") + "/chat/completions", {
@@ -971,7 +976,7 @@ function aiRecognize(canvas) {
       response_format: { type: "json_object" },
       messages: [{ role: "user", content: [
         { type: "text", text: AI_PROMPT },
-        { type: "image_url", image_url: { url: url, detail: "high" } } ] } ] })
+        { type: "image_url", image_url: { url: url, detail: "auto" } } ] } ] })
   }).then(function (r) {
     if (!r.ok) return r.text().then(function (t) { throw new Error(r.status + " " + t.slice(0, 120)); });
     return r.json();
@@ -1058,7 +1063,7 @@ function monitorTick() {
   monitorCanvas.getContext("2d").drawImage(video, 0, 0, W, H);
   var hash = frameHash(monitorCanvas);
   if (aiEnabled()) {
-    if (ai.busy || Date.now() - ai.lastAt < 2000) return;
+    if (ai.busy || Date.now() - ai.lastAt < 1000) return;
     ai.busy = true; ai.lastAt = Date.now(); setStatus("AI识别中…");
     var aiCopy2 = document.createElement("canvas");
     aiCopy2.width = W; aiCopy2.height = H;
