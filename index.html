@@ -180,6 +180,7 @@ video#monitorVideo.live { display: block; }
   <section class="ranks" id="ranks" aria-label="每种牌还剩几张"></section>
 
   <button type="button" class="monitor-btn" id="monitorBtn">▶ 开始监控屏幕</button>
+  <button type="button" class="undo" id="debugBtn" style="display:block;margin:0 auto 10px">识别错了？保存这一帧发我校准</button>
   <div class="status" id="status">点上面按钮，选多乐够级游戏窗口，之后自动记牌</div>
   <div class="hint">共享时把游戏窗口完整显示出来，别裁掉底部手牌；游戏里的「总览」面板开着时会暂停识别，关掉后自动继续</div>
   <video id="monitorVideo" autoplay muted playsinline></video>
@@ -952,7 +953,11 @@ function monitorTick() {
   } else monitor.prevHash = hash;
   monitor.forceScan = false;
   monitor.busy = true;
+  var frameCopy = document.createElement("canvas");
+  frameCopy.width = W; frameCopy.height = H;
+  frameCopy.getContext("2d").drawImage(monitorCanvas, 0, 0);
   recognizeCanvas(monitorCanvas, W, H).then(function (res) {
+    monitor.lastFrame = frameCopy; monitor.lastRes = res;
     monitor.lastHash = hash;
     processFrame(res);
   }).catch(function () {
@@ -976,6 +981,22 @@ function stopMonitor(reason) {
   setStatus(reason || "监控已停，已记的牌都保留着");
   render();
 }
+$("debugBtn").addEventListener("click", function () {
+  if (!monitor.lastFrame) { setStatus("还没识别过画面，先开监控"); return; }
+  var a = document.createElement("a");
+  a.href = monitor.lastFrame.toDataURL("image/png");
+  a.download = "gouji-frame.png"; a.click();
+  var info = { board: monitor.lastRes && monitor.lastRes.board,
+    tokens: (monitor.lastRes && monitor.lastRes.tokens || []).map(function (t) {
+      return { zone: t.zone, rank: t.rank, conf: t.conf,
+        cx: Math.round(t.cx * 1000) / 1000, cy: Math.round(t.cy * 1000) / 1000 };
+    }),
+    events: state.events, myHand: state.myHand };
+  var b = document.createElement("a");
+  b.href = "data:application/json;charset=utf-8," + encodeURIComponent(JSON.stringify(info, null, 1));
+  b.download = "gouji-frame.json"; b.click();
+  setStatus("已保存 gouji-frame.png 和 .json，发给 Muse 校准");
+});
 $("monitorBtn").addEventListener("click", function () {
   if (monitor.stream) { stopMonitor(); return; }
   if (!navigator.mediaDevices || !navigator.mediaDevices.getDisplayMedia) {
