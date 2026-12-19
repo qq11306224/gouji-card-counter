@@ -983,7 +983,8 @@ function processAiResult(res) {
     var knownCards = res.info[p].filter(function (t) { return RANKS.indexOf(t) >= 0; });
     if (knownCards.length > cur.length) { state.info[p] = knownCards; changed = true; }
   });
-  if (Array.isArray(res.myHand) && res.myHand.length >= 3) {
+  if (Array.isArray(res.myHand) && res.myHand.length >= 3 &&
+      (!state.myHand || Math.abs(res.myHand.length - state.myHand.length) <= 12)) {
     var tokens = res.myHand.filter(function (r) { return RANKS.indexOf(r) >= 0; })
       .map(function (r) { return { rank: r, conf: 90, zone: "myhand" }; });
     monitor.candidates.hand = { sig: sigOf(tokens.map(function (t) { return t.rank; })), count: 2 };
