@@ -978,7 +978,7 @@ function aiRecognize(canvas) {
         { type: "text", text: AI_PROMPT },
         { type: "image_url", image_url: { url: url, detail: "auto" } } ] } ] })
   }).then(function (r) {
-    if (!r.ok) return r.text().then(function (t) { throw new Error(r.status + " " + t.slice(0, 120)); });
+    if (!r.ok) return r.text().then(function (t) { throw new Error(r.status + " " + t.slice(0, 500)); });
     return r.json();
   }).then(function (j) {
     return JSON.parse(j.choices[0].message.content);
