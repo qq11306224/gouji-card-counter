@@ -935,7 +935,9 @@ var AI_PROMPT = "这是多乐够级打鹰牌局画面，6人：我(底部)、上
   "\"myHand\":[],\"info\":{\"shangjia\":[],\"shanglian\":[],\"duijia\":[],\"xialian\":[],\"xiajia\":[],\"me\":[]}}" +
   "plays是各家当前桌面上亮着的出牌(没有就空数组)，牌面用 鹰/大王/小王/2/A/K/Q/J/10/9/8/7/6/5/4/3，每张牌一个元素。" +
   "myHand是底部我手牌从左到右全部牌面。phase:画面有等待买3买4/进贡等开局提示为buy，否则play。" +
-  "info记录已知信息标签如 买3/买4/进贡/无王/无二/亮2/亮3，没有就空数组。看不清的牌不要猜，宁可少报。";
+  "info记录已知信息标签如 买3/买4/进贡/无王/无二/亮2/亮3，没有就空数组。看不清的牌不要猜，宁可少报。" +
+  "开局买3买4阶段：各家头像旁会亮一张牌(如对家旁的3、下联旁的3、下家旁的2)，把亮牌记入info如亮3/亮2，plays保持空数组，不要记成出牌；" +
+  "底部提示/出牌按钮旁选中的牌是我正在买/贡的牌，记入info.me。";
 function aiRecognize(canvas) {
   var url = canvas.toDataURL("image/jpeg", 0.85);
   return fetch(ai.base.replace(/\/+$/, "") + "/chat/completions", {
