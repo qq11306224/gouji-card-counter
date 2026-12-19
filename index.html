@@ -183,18 +183,6 @@ video#monitorVideo.live { display: block; }
   <div class="hint">共享时把游戏窗口完整显示出来，别裁掉底部手牌；游戏里的「总览」面板开着时会暂停识别，关掉后自动继续</div>
   <video id="monitorVideo" autoplay muted playsinline></video>
 
-  <section class="manual" aria-label="手动补记">
-    <div class="head">
-      <span class="title">手动补记（选人点牌）</span>
-      <span class="seg" id="targetSeg" role="group" aria-label="记给谁"></span>
-    </div>
-    <div class="info-pad" id="infoPad" aria-label="已知信息"></div>
-    <div class="pad" id="pad"></div>
-    <div class="foot">
-      <span class="last" id="last">还没记牌</span>
-      <button type="button" class="undo" id="undoBtn" disabled>撤销上一张</button>
-    </div>
-  </section>
 </main>
 
 <script>
@@ -323,7 +311,7 @@ function resetGame() {
 /* ---------- render ---------- */
 function render() {
   saveState();
-  $("targetSeg").innerHTML = SEATS.slice().sort(function (a, b) {
+  if ($("targetSeg")) $("targetSeg").innerHTML = SEATS.slice().sort(function (a, b) {
     var order = ["me","shangjia","shanglian","duijia","xialian","xiajia"];
     return order.indexOf(a) - order.indexOf(b);
   }).map(function (p) {
@@ -385,12 +373,12 @@ function render() {
       '<div class="n">' + Math.max(n, 0) + "</div></div>";
   }).join("");
 
-  $("infoPad").innerHTML = INFO_TAGS.map(function (t) {
+  if ($("infoPad")) $("infoPad").innerHTML = INFO_TAGS.map(function (t) {
     var on = (state.info[state.target] || []).indexOf(t) >= 0;
     return '<button type="button" data-info="' + t + '"' + (on ? ' class="on"' : "") + ">" +
       PNAME[state.target] + "·" + t + "</button>";
   }).join("");
-  $("pad").innerHTML = DISPLAY_RANKS.map(function (r) {
+  if ($("pad")) $("pad").innerHTML = DISPLAY_RANKS.map(function (r) {
     var canManual = unseen(r) > 0 ||
       (state.target === "me" && state.myHand && state.myHand.indexOf(r) >= 0);
     return '<button type="button" data-rank="' + r + '"' + (canManual ? "" : " disabled") +
@@ -399,18 +387,18 @@ function render() {
   }).join("");
 
   var last = state.events[state.events.length - 1];
-  $("last").textContent = last
+  if ($("last")) $("last").textContent = last
     ? "上一手：" + PNAME[last.player] + "出 " + handText(last.cards)
     : "还没记牌";
-  $("undoBtn").disabled = !state.events.length;
+  if ($("undoBtn")) $("undoBtn").disabled = !state.events.length;
 }
 
 /* ---------- manual ---------- */
-$("targetSeg").addEventListener("click", function (e) {
+if ($("targetSeg")) $("targetSeg").addEventListener("click", function (e) {
   var b = e.target.closest("[data-target]"); if (!b) return;
   state.target = b.getAttribute("data-target"); render();
 });
-$("infoPad").addEventListener("click", function (e) {
+if ($("infoPad")) $("infoPad").addEventListener("click", function (e) {
   var b = e.target.closest("[data-info]"); if (!b) return;
   var t = b.getAttribute("data-info");
   var list = state.info[state.target] || (state.info[state.target] = []);
@@ -418,7 +406,7 @@ $("infoPad").addEventListener("click", function (e) {
   if (i >= 0) list.splice(i, 1); else list.push(t);
   render();
 });
-$("pad").addEventListener("click", function (e) {
+if ($("pad")) $("pad").addEventListener("click", function (e) {
   var b = e.target.closest("[data-rank]"); if (!b || b.disabled) return;
   var rank = b.getAttribute("data-rank");
   if (state.target === "me" && state.myHand && state.myHand.indexOf(rank) < 0) {
@@ -900,12 +888,12 @@ function processFrame(res) {
     monitor.lastSeen[p] = sig;
     var minConf = Math.min.apply(null, group.map(function (t) { return t.conf; }));
     if (minConf < 45) {
-      notes.push(PNAME[p] + "出的牌没认准，没记入，用下面手动补记");
+      notes.push(PNAME[p] + "出的牌没认准，没记入");
       return;
     }
     var err = applyPlay(p, cards);
     if (err) {
-      notes.push(PNAME[p] + "出的牌没记上（" + err + "），手动补记");
+      notes.push(PNAME[p] + "出的牌没记上（" + err + "）");
       return;
     }
     changed = true;
@@ -990,7 +978,7 @@ function stopMonitor(reason) {
 $("monitorBtn").addEventListener("click", function () {
   if (monitor.stream) { stopMonitor(); return; }
   if (!navigator.mediaDevices || !navigator.mediaDevices.getDisplayMedia) {
-    setStatus("这个浏览器不能共享屏幕（手机不行），请在电脑 Chrome / Edge 打开；或用下面手动补记");
+    setStatus("这个浏览器不能共享屏幕（手机不行），请在电脑 Chrome / Edge 打开");
     return;
   }
   setStatus("在弹窗里选多乐够级游戏窗口，点「共享」");
@@ -1011,7 +999,7 @@ $("monitorBtn").addEventListener("click", function () {
       monitor.forceScan = true;
       setTimeout(monitorTick, 600);
     }).catch(function () {
-      setStatus("没拿到共享权限。再点一次重试；一直不行就用下面手动补记");
+      setStatus("没拿到共享权限。再点一次重试");
     });
 });
 
