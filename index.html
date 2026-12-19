@@ -75,6 +75,13 @@ button { font: inherit; cursor: pointer; }
 .played-strip .pt.eagle .pf, .played-strip .pt.big-joker .pf { color: #c0392b; }
 .played-strip .pt.small-joker .pf { color: #33415c; }
 .player .rec .hands { display:block; margin-top:3px; }
+.info-chips { display:flex; flex-wrap:wrap; gap:4px; margin-top:4px; }
+.info-chip { background: rgba(232,185,60,.18); border:1px solid rgba(232,185,60,.65);
+  color: var(--gold-hi); border-radius: 999px; padding: 1px 8px; font-size: 12px; font-weight: 800; }
+.info-pad { display:flex; flex-wrap:wrap; gap:6px; margin-top:10px; }
+.info-pad button { border:1px solid var(--panel-line); background: rgba(4,16,40,.5);
+  color:#c9d8f5; font-weight:800; font-size:13.5px; padding:7px 12px; border-radius:999px; min-height:36px; }
+.info-pad button.on { background: linear-gradient(180deg,#ffd964,#e0a91f); color:#3a2703; }
 .ranks-head { display: flex; align-items: baseline; justify-content: space-between; margin: 0 4px 7px; }
 .ranks-head .t { font-size: 15px; font-weight: 900; color: var(--gold-hi); letter-spacing: .14em; }
 .ranks-head .h { font-size: 12.5px; font-weight: 600; color: var(--muted); }
@@ -181,6 +188,7 @@ video#monitorVideo.live { display: block; }
       <span class="title">手动补记（选人点牌）</span>
       <span class="seg" id="targetSeg" role="group" aria-label="记给谁"></span>
     </div>
+    <div class="info-pad" id="infoPad" aria-label="已知信息"></div>
     <div class="pad" id="pad"></div>
     <div class="foot">
       <span class="last" id="last">还没记牌</span>
@@ -211,7 +219,8 @@ var PNAME = { me: "我", shangjia: "上家", shanglian: "上联",
   duijia: "对家", xialian: "下联", xiajia: "下家" };
 var OTHERS = ["shangjia","shanglian","duijia","xialian","xiajia"];
 
-var state = { target: "shangjia", events: [], myHand: null };
+var INFO_TAGS = ["进贡","买3","买4","无鹰","无王","无二","有鹰","有王","有二"];
+var state = { target: "shangjia", events: [], myHand: null, info: {} };
 var SAVE_KEY = "gouji-card-counter-v1";
 function saveState() {
   try { localStorage.setItem(SAVE_KEY, JSON.stringify(state)); } catch (e) {}
@@ -225,6 +234,7 @@ function loadState() {
       });
       state.myHand = Array.isArray(o.myHand) ? o.myHand : null;
       if (o.target && PNAME[o.target]) state.target = o.target;
+      if (o.info && typeof o.info === 'object') state.info = o.info;
     }
   } catch (e) {}
 }
@@ -304,7 +314,7 @@ function applyMyHand(cards) {
   return null;
 }
 function resetGame() {
-  state.events = []; state.myHand = null;
+  state.events = []; state.myHand = null; state.info = {};
   monitor.candidates = {}; monitor.lastHash = null;
   monitor.boardWarned = false; monitor.overlayWarned = false;
   OTHERS.forEach(function (p) { monitor.lastSeen[p] = ""; });
@@ -337,9 +347,11 @@ function render() {
         (r === "大王" ? "大" : r === "小王" ? "小" : r) + "</div>" +
         '<div class="pn">' + n + "</div></div>";
     }).join("") + "</div>";
-    var rec = "<b>已出</b>" + strip + (hands.length
-      ? '<span class="hands">' + hands.join(" · ") + "</span>"
-      : '<span class="hands none">还没出牌</span>');
+    var tags = state.info[p] || [];
+    var chips = tags.length ? '<div class="info-chips">' + tags.map(function (t) {
+      return '<span class="info-chip">' + t + "</span>"; }).join("") + "</div>" : "";
+    var rec = "<b>已出</b>" + strip + chips + (hands.length
+      ? '<span class="hands">' + hands.join(" · ") + "</span>" : "");
     return '<div class="player' + (p === "me" ? " me" : "") + (alert ? " alert" : "") + '">' +
       '<div class="name">' + PNAME[p] + "</div>" +
       '<div class="num">' + remain + '</div>' +
@@ -373,6 +385,11 @@ function render() {
       '<div class="n">' + Math.max(n, 0) + "</div></div>";
   }).join("");
 
+  $("infoPad").innerHTML = INFO_TAGS.map(function (t) {
+    var on = (state.info[state.target] || []).indexOf(t) >= 0;
+    return '<button type="button" data-info="' + t + '"' + (on ? ' class="on"' : "") + ">" +
+      PNAME[state.target] + "·" + t + "</button>";
+  }).join("");
   $("pad").innerHTML = DISPLAY_RANKS.map(function (r) {
     var canManual = unseen(r) > 0 ||
       (state.target === "me" && state.myHand && state.myHand.indexOf(r) >= 0);
@@ -392,6 +409,14 @@ function render() {
 $("targetSeg").addEventListener("click", function (e) {
   var b = e.target.closest("[data-target]"); if (!b) return;
   state.target = b.getAttribute("data-target"); render();
+});
+$("infoPad").addEventListener("click", function (e) {
+  var b = e.target.closest("[data-info]"); if (!b) return;
+  var t = b.getAttribute("data-info");
+  var list = state.info[state.target] || (state.info[state.target] = []);
+  var i = list.indexOf(t);
+  if (i >= 0) list.splice(i, 1); else list.push(t);
+  render();
 });
 $("pad").addEventListener("click", function (e) {
   var b = e.target.closest("[data-rank]"); if (!b || b.disabled) return;
