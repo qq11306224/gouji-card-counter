@@ -617,7 +617,7 @@ function classifyGlyphs(seg, board) {
           Math.abs(o.cy - g.cy) < 0.14 && o.hRel >= 0.01 && o.hRel <= maxH)
         stack.push(j);
     });
-    if (stack.length >= 3) {
+    if (stack.length >= (inHand ? 3 : 4)) {
       var cys = stack.map(function (j) { return glyphs[j].cy; });
       if (Math.max.apply(null, cys) - Math.min.apply(null, cys) > 0.04) {
         var redAvg = 0;
