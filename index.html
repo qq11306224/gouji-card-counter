@@ -50,8 +50,7 @@ button { font: inherit; cursor: pointer; }
 .player.alert .num, .player.alert .unit { color: #ffd9d3; }
 .player .rec { border-top: 1px dashed rgba(169, 188, 224, .35); padding-top: 6px;
   font-size: 13px; line-height: 1.55; color: #c9d8f5; font-weight: 600;
-  text-align: left; word-break: break-all; max-height: 62px; overflow-y: auto;
-  scrollbar-width: thin; }
+  text-align: left; word-break: break-all; overflow: visible; }
 .player .rec .none { color: #7186ad; }
 .player .rec b { color: var(--gold-hi); font-weight: 800; }
 
@@ -155,7 +154,7 @@ video#monitorVideo.live { display: block; }
   .player { padding: 8px 6px; }
   .player .num { font-size: 34px; }
   .player .name { font-size: 14.5px; }
-  .player .rec { font-size: 12px; max-height: 54px; }
+  .player .rec { font-size: 12px; }
   .seg button { padding: 7px 10px; }
 }
 </style>
@@ -213,6 +212,22 @@ var PNAME = { me: "我", shangjia: "上家", shanglian: "上联",
 var OTHERS = ["shangjia","shanglian","duijia","xialian","xiajia"];
 
 var state = { target: "shangjia", events: [], myHand: null };
+var SAVE_KEY = "gouji-card-counter-v1";
+function saveState() {
+  try { localStorage.setItem(SAVE_KEY, JSON.stringify(state)); } catch (e) {}
+}
+function loadState() {
+  try {
+    var o = JSON.parse(localStorage.getItem(SAVE_KEY) || "null");
+    if (o && Array.isArray(o.events)) {
+      state.events = o.events.filter(function (e) {
+        return e && PNAME[e.player] && Array.isArray(e.cards);
+      });
+      state.myHand = Array.isArray(o.myHand) ? o.myHand : null;
+      if (o.target && PNAME[o.target]) state.target = o.target;
+    }
+  } catch (e) {}
+}
 var monitor = { stream: null, timer: null, busy: false, forceScan: false,
   prevHash: null, lastHash: null, candidates: {}, tickCount: 0,
   lastSeen: {}, board: null, boardWarned: false, overlayWarned: false,
@@ -297,6 +312,7 @@ function resetGame() {
 
 /* ---------- render ---------- */
 function render() {
+  saveState();
   $("targetSeg").innerHTML = SEATS.slice().sort(function (a, b) {
     var order = ["me","shangjia","shanglian","duijia","xialian","xiajia"];
     return order.indexOf(a) - order.indexOf(b);
@@ -332,9 +348,6 @@ function render() {
       "</div>" +
       '<div class="rec">' + rec + "</div></div>";
   }).join("");
-  Array.prototype.forEach.call(document.querySelectorAll(".player .rec"), function (el) {
-    el.scrollTop = el.scrollHeight;
-  });
 
   var parts = [], hot = false;
   OTHERS.forEach(function (p) {
@@ -977,6 +990,7 @@ $("monitorBtn").addEventListener("click", function () {
     });
 });
 
+loadState();
 render();
 })();
 </script>
